@@ -2,58 +2,128 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gaming AI Shorts Maker</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#0b1020;color:white;font-family:Arial,sans-serif}
-header{text-align:center;padding:25px 12px;background:#151d35}
-h1{color:#55e6ff;margin:0}
-main{max-width:650px;margin:25px auto;padding:20px}
-.card{background:#18223d;padding:22px;border-radius:16px;margin-bottom:18px}
-button{background:#00c8e8;color:#06111c;border:0;padding:13px 20px;border-radius:9px;font-weight:bold}
-input{max-width:100%;margin:15px 0}
-small{color:#b8c6e8}
-#status{margin-top:15px;color:#55e6ff}
+body{margin:0;background:#090e1c;color:white;font-family:Arial}
+header{text-align:center;padding:25px;background:#151f39}
+h1{color:#4deaff}
+main{max-width:600px;margin:auto;padding:18px}
+.card{background:#172440;padding:20px;border-radius:14px;margin:18px 0}
+button{background:#39d8ee;border:0;border-radius:8px;padding:13px;font-weight:bold;margin-top:12px;width:100%}
+input{margin:15px 0;max-width:100%}
+video{width:100%;margin-top:12px;background:#000}
+#status{color:#4deaff;overflow-wrap:anywhere}
+canvas{display:none}
 </style>
 </head>
 <body>
 <header>
 <h1>🎮 Gaming AI</h1>
-<p>AI Gaming Shorts Maker</p>
+<p>Gaming Shorts Maker</p>
 </header>
 <main>
 <div class="card">
-<h2>Welcome Gamer!</h2>
-<p>Turn your long gaming videos into amazing Shorts.</p>
-<small>Maximum registered users: 5</small>
-</div>
-<div class="card">
 <h2>Upload Gaming Video</h2>
-<input type="file" id="video" accept="video/*">
-<br>
-<button onclick="uploadVideo()">Upload Video</button>
-<p id="status">Select a video to get started.</p>
+<input type="file" id="file" accept="video/*">
+<video id="preview" controls playsinline></video>
+<p id="status">Select your gaming video.</p>
 </div>
+
 <div class="card">
-<h3>Coming Soon</h3>
-<p>✂️ Automatic Shorts Creation</p>
-<p>🤖 AI Highlight Detection</p>
-<p>📝 Captions and Hashtags</p>
-<p>📥 MP4 Download</p>
+<h2>Create Vertical Short</h2>
+<p>Choose the start time and duration.</p>
+<label>Start time (seconds)</label>
+<input id="start" type="number" min="0" value="0">
+<label>Duration (seconds)</label>
+<input id="duration" type="number" min="5" max="60" value="30">
+<button id="make">Create 9:16 Short</button>
+<canvas id="canvas" width="360" height="640"></canvas>
+<a id="download" style="display:none;color:#4deaff" download="gaming-short.webm">Download Short</a>
 </div>
 </main>
 <script>
-function uploadVideo(){
-const file=document.getElementById('video').files[0];
+const file=document.getElementById('file');
+const video=document.getElementById('preview');
 const status=document.getElementById('status');
-if(!file){status.textContent='Please select a video first.';return;}
-if(file.size>500*1024*1024){
-status.textContent='Video must be under 500 MB.';
-return;
-}
-status.textContent='Video selected: '+file.name+'. Processing feature is coming soon.';
-}
+const canvas=document.getElementById('canvas');
+const ctx=canvas.getContext('2d');
+let recorder, chunks=[], stream, stopTimer;
+
+file.onchange=()=>{
+ const f=file.files[0];
+ if(!f)return;
+ if(f.size>500*1024*1024){
+ status.textContent='Video must be under 500 MB.';
+ return;
+ }
+ video.src=URL.createObjectURL(f);
+ status.textContent='Video ready. Select start time and duration.';
+};
+
+document.getElementById('make').onclick=async()=>{
+ if(!video.src){status.textContent='Please select a video first.';return;}
+ const start=Math.max(0,Number(document.getElementById('start').value)||0);
+ const duration=Math.min(60,Math.max(5,Number(document.getElementById('duration').value)||30));
+ if(start+duration>video.duration){
+ status.textContent='Start time + duration exceeds video length.';
+ return;
+ }
+ if(!canvas.captureStream || !window.MediaRecorder){
+ status.textContent='Your browser does not support video export.';
+ return;
+ }
+ try{
+ document.getElementById('make').disabled=true;
+ document.getElementById('download').style.display='none';
+ chunks=[];
+ video.pause();
+ video.currentTime=start;
+ await new Promise((resolve,reject)=>{
+ video.onseeked=resolve;
+ video.onerror=reject;
+ });
+ stream=canvas.captureStream(30);
+ const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm';
+ recorder=new MediaRecorder(stream,{mimeType:mime});
+ recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+ recorder.onstop=()=>{
+ const blob=new Blob(chunks,{type:'video/webm'});
+ const url=URL.createObjectURL(blob);
+ const link=document.getElementById('download');
+ link.href=url;
+ link.style.display='block';
+ link.textContent='⬇ Download Your Short';
+ status.textContent='Short created! Tap Download.';
+ document.getElementById('make').disabled=false;
+ stream.getTracks().forEach(t=>t.stop());
+ };
+ recorder.start();
+ await video.play();
+ const draw=()=>{
+ if(video.paused || video.ended)return;
+ const w=video.videoWidth,h=video.videoHeight;
+ const scale=Math.max(360/w,640/h);
+ const sw=360/scale,sh=640/scale;
+ const sx=(w-sw)/2,sy=(h-sh)/2;
+ ctx.drawImage(video,sx,sy,sw,sh,0,0,360,640);
+ requestAnimationFrame(draw);
+ };
+ draw();
+ stopTimer=setTimeout(()=>{
+ video.pause();
+ if(recorder.state==='recording')recorder.stop();
+ },duration*1000);
+ video.onended=()=>{
+ clearTimeout(stopTimer);
+ if(recorder && recorder.state==='recording')recorder.stop();
+ };
+ }catch(e){
+ status.textContent='Could not process video. Try a smaller video.';
+ document.getElementById('make').disabled=false;
+ }
+};
 </script>
 </body>
-  </html>
+</html>
