@@ -41,7 +41,7 @@ canvas{display:none}
 <button id="make">Create 1080p Short</button>
 <a id="download" style="display:none" download="gaming-short.webm">Download Short</a>
 </div>
-<canvas id="canvas" width="1080" height="1920"></canvas>
+<canvas <canvas id="canvas" width="720" height="1280"></canvas>
 </main>
 
 <script>
@@ -107,7 +107,7 @@ make.onclick=async()=>{
    setTimeout(()=>reject(new Error('Video seek timeout')),10000);
   });
 
-  const canvasStream=canvas.captureStream(30);
+  const const canvasStream=canvas.captureStream(30);
   const tracks=[...canvasStream.getVideoTracks()];
 
   let audioStream=null;
@@ -163,9 +163,9 @@ make.onclick=async()=>{
    if(stopped)return;
    const w=video.videoWidth;
    const h=video.videoHeight;
-   const scale=Math.max(1080/w,1920/h);
-   const sw=1080/scale;
-   const sh=1920/scale;
+   const scale=Math.max(720/w,1280/h);
+   const sw=720/scale;
+   const sh=1280/scale;
    const sx=(w-sw)/2;
    const sy=(h-sh)/2;
    ctx.drawImage(video,sx,sy,sw,sh,0,0,1080,1920);
