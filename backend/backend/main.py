@@ -11,6 +11,7 @@ from auth import router as auth_router
 from pydantic import BaseModel, Field
 from video_processor import process_video
 from ai_engine import detect_highlights
+from shorts_generator import generate_shorts
 
 app = FastAPI(
     title="Gaming AI Studio API",
@@ -229,6 +230,34 @@ def analyze_highlights(data: HighlightRequest):
             "status": "analysis_completed",
             "result": result
         }
+
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error))
+
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+    except RuntimeError as error:
+        raise HTTPException(status_code=500, detail=str(error))
+
+
+class ShortsRequest(BaseModel):
+    file_id: str
+    highlights: list
+    ratio: str = "9:16"
+    resolution: str = "720p"
+
+
+@app.post("/ai/generate-shorts")
+def create_shorts(data: ShortsRequest):
+    try:
+        result = generate_shorts(
+            file_id=data.file_id,
+            highlights=data.highlights,
+            ratio=data.ratio,
+            resolution=data.resolution
+        )
+        return result
 
     except FileNotFoundError as error:
         raise HTTPException(status_code=404, detail=str(error))
