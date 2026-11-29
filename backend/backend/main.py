@@ -16,6 +16,7 @@ from caption_engine import generate_captions, CAPTION_DIR
 from metadata_generator import generate_metadata
 from thumbnail_generator import generate_thumbnail, THUMBNAIL_DIR
 from audio_engine import mix_background_music, UPLOAD_DIR
+from project_routes import router as project_router
 
 app = FastAPI(
     title="Gaming AI Studio API",
@@ -25,6 +26,7 @@ app = FastAPI(
 create_tables()
 app.include_router(auth_router)
 # CORS: Frontend connection
+app.include_router(project_router)
 
 class TrimRequest(BaseModel):
     file_id: str
