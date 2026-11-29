@@ -13,6 +13,7 @@ from video_processor import process_video
 from ai_engine import detect_highlights
 from shorts_generator import generate_shorts
 from caption_engine import generate_captions, CAPTION_DIR
+from metadata_generator import generate_metadata
 
 
 app = FastAPI(
@@ -300,5 +301,29 @@ def create_captions(data: CaptionRequest):
 
     except RuntimeError as error:
         raise HTTPException(status_code=500, detail=str(error))
+
+
+class MetadataRequest(BaseModel):
+    game: str
+    topic: str
+    language: str = "en"
+
+
+@app.post("/ai/metadata")
+def create_metadata(data: MetadataRequest):
+    try:
+        result = generate_metadata(
+            game=data.game,
+            topic=data.topic,
+            language=data.language
+        )
+        return {
+            "status": "completed",
+            "metadata": result
+        }
+
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+        
         
         
