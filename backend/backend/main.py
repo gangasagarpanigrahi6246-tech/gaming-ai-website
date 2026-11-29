@@ -12,6 +12,8 @@ from pydantic import BaseModel, Field
 from video_processor import process_video
 from ai_engine import detect_highlights
 from shorts_generator import generate_shorts
+from caption_engine import generate_captions, CAPTION_DIR
+
 
 app = FastAPI(
     title="Gaming AI Studio API",
@@ -267,4 +269,36 @@ def create_shorts(data: ShortsRequest):
 
     except RuntimeError as error:
         raise HTTPException(status_code=500, detail=str(error))
+
+
+class CaptionRequest(BaseModel):
+    file_id: str
+    language: str = "auto"
+
+
+@app.post("/ai/captions")
+def create_captions(data: CaptionRequest):
+    try:
+        result = generate_captions(
+            file_id=data.file_id,
+            language=data.language
+        )
+
+        caption_path = CAPTION_DIR / result["caption_file"]
+
+        return FileResponse(
+            path=caption_path,
+            media_type="application/x-subrip",
+            filename=result["caption_file"]
+        )
+
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error))
+
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+    except RuntimeError as error:
+        raise HTTPException(status_code=500, detail=str(error))
+        
         
