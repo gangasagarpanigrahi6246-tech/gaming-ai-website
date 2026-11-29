@@ -6,13 +6,15 @@ from pathlib import Path
 import shutil
 import uuid
 import os
-
+from database import create_tables
+from auth import router as auth_router
 app = FastAPI(
     title="Gaming AI Studio API",
     description="Multiple Games AI Video Editing Backend",
     version="1.0.0"
 )
-
+create_tables()
+app.include_router(auth_router)
 # CORS: Frontend connection
 app.add_middleware(
     CORSMiddleware,
