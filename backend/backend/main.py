@@ -10,6 +10,7 @@ from database import create_tables
 from auth import router as auth_router
 from pydantic import BaseModel, Field
 from video_processor import process_video
+from ai_engine import detect_highlights
 
 app = FastAPI(
     title="Gaming AI Studio API",
@@ -207,3 +208,34 @@ def ai_status():
         "message": "AI models will be connected in upcoming steps"
   }
   
+class HighlightRequest(BaseModel):
+    file_id: str
+    max_highlights: int = 10
+    clip_duration: float = 20
+    sample_interval: float = 1
+
+
+@app.post("/ai/highlights")
+def analyze_highlights(data: HighlightRequest):
+    try:
+        result = detect_highlights(
+            file_id=data.file_id,
+            max_highlights=data.max_highlights,
+            clip_duration=data.clip_duration,
+            sample_interval=data.sample_interval
+        )
+
+        return {
+            "status": "analysis_completed",
+            "result": result
+        }
+
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error))
+
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+    except RuntimeError as error:
+        raise HTTPException(status_code=500, detail=str(error))
+        
