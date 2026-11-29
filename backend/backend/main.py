@@ -8,6 +8,9 @@ import uuid
 import os
 from database import create_tables
 from auth import router as auth_router
+from pydantic import BaseModel, Field
+from video_processor import process_video
+
 app = FastAPI(
     title="Gaming AI Studio API",
     description="Multiple Games AI Video Editing Backend",
@@ -16,6 +19,43 @@ app = FastAPI(
 create_tables()
 app.include_router(auth_router)
 # CORS: Frontend connection
+
+class TrimRequest(BaseModel):
+    file_id: str
+    start: float = Field(ge=0)
+    duration: float = Field(gt=0, le=600)
+    ratio: str = "9:16"
+    resolution: str = "720p"
+
+
+@app.post("/process/trim")
+def trim_video(data: TrimRequest):
+    try:
+        output_path = process_video(
+            file_id=data.file_id,
+            start=data.start,
+            duration=data.duration,
+            ratio=data.ratio,
+            resolution=data.resolution
+        )
+
+        return {
+            "status": "completed",
+            "message": "Video processing completed",
+            "filename": output_path.name,
+            "download_url": f"/files/{output_path.name}"
+        }
+
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error))
+
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+    except RuntimeError as error:
+        raise HTTPException(status_code=500, detail=str(error))
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
