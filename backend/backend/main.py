@@ -1,0 +1,167 @@
+
+from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from pathlib import Path
+import shutil
+import uuid
+import os
+
+app = FastAPI(
+    title="Gaming AI Studio API",
+    description="Multiple Games AI Video Editing Backend",
+    version="1.0.0"
+)
+
+# CORS: Frontend connection
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+BASE_DIR = Path(__file__).resolve().parent
+UPLOAD_DIR = BASE_DIR / "uploads"
+OUTPUT_DIR = BASE_DIR / "outputs"
+
+UPLOAD_DIR.mkdir(exist_ok=True)
+OUTPUT_DIR.mkdir(exist_ok=True)
+
+MAX_FILE_SIZE = 2 * 1024 * 1024 * 1024
+
+SUPPORTED_GAMES = [
+    "BGMI",
+    "PUBG Mobile",
+    "Free Fire",
+    "GTA V",
+    "Call of Duty",
+    "Valorant",
+    "Minecraft",
+    "Other"
+]
+
+
+@app.get("/")
+def home():
+    return {
+        "status": "online",
+        "message": "Welcome to Gaming AI Studio",
+        "version": "1.0.0"
+    }
+
+
+@app.get("/health")
+def health():
+    return {
+        "server": "running",
+        "video_engine": "not connected yet",
+        "ai_engine": "not connected yet"
+    }
+
+
+@app.get("/games")
+def get_games():
+    return {
+        "supported_games": SUPPORTED_GAMES
+    }
+
+
+@app.get("/features")
+def get_features():
+    return {
+        "features": [
+            "AI Highlight Detection",
+            "Automatic Shorts Maker",
+            "9:16 Video",
+            "16:9 Video",
+            "Auto Fit",
+            "Manual Video Editing",
+            "Thumbnail Generator",
+            "Caption Generator",
+            "Hashtag Generator",
+            "Music Editor",
+            "720p Export",
+            "1080p Export",
+            "MP4 Export"
+        ]
+    }
+
+
+@app.post("/upload")
+async def upload_video(video: UploadFile = File(...)):
+    allowed_extensions = {
+        ".mp4", ".mov", ".mkv", ".webm", ".avi"
+    }
+
+    extension = Path(video.filename or "").suffix.lower()
+
+    if extension not in allowed_extensions:
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported video format"
+        )
+
+    file_id = str(uuid.uuid4())
+    destination = UPLOAD_DIR / f"{file_id}{extension}"
+
+    total_size = 0
+
+    try:
+        with destination.open("wb") as buffer:
+            while True:
+                chunk = await video.read(1024 * 1024)
+
+                if not chunk:
+                    break
+
+                total_size += len(chunk)
+
+                if total_size > MAX_FILE_SIZE:
+                    raise HTTPException(
+                        status_code=413,
+                        detail="Video exceeds 2GB limit"
+                    )
+
+                buffer.write(chunk)
+
+    except Exception:
+        if destination.exists():
+            destination.unlink()
+        raise
+
+    finally:
+        await video.close()
+
+    return {
+        "status": "uploaded",
+        "file_id": file_id,
+        "filename": video.filename,
+        "size_bytes": total_size,
+        "message": "Video uploaded successfully"
+    }
+
+
+@app.get("/files/{filename}")
+def download_file(filename: str):
+    safe_name = Path(filename).name
+    file_path = OUTPUT_DIR / safe_name
+
+    if not file_path.is_file():
+        raise HTTPException(
+            status_code=404,
+            detail="File not found"
+        )
+
+    return FileResponse(file_path)
+
+
+@app.get("/ai/status")
+def ai_status():
+    return {
+        "engine": "Multiple Games AI",
+        "status": "setup_pending",
+        "message": "AI models will be connected in upcoming steps"
+  }
+  
