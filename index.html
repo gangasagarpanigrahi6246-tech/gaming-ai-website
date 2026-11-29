@@ -1,200 +1,426 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gaming AI Shorts Maker</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gaming AI Studio</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#090e1c;color:white;font-family:Arial}
+body{margin:0;background:#090e1c;color:white;font-family:Arial,sans-serif}
 header{text-align:center;padding:22px;background:#151f39}
-h1{color:#4deaff}
-main{max-width:600px;margin:auto;padding:16px}
-.card{background:#172440;padding:20px;border-radius:14px;margin:16px 0}
-input{display:block;margin:12px 0;max-width:100%;padding:8px}
-button{width:100%;padding:14px;background:#39d8ee;border:0;border-radius:9px;font-weight:bold}
-video{width:100%;margin-top:12px;background:#000}
-#status{color:#4deaff;overflow-wrap:anywhere}
-a{color:#4deaff;display:block;margin-top:18px}
-canvas{display:none}
+h1{color:#4deaff;margin:5px}
+main{max-width:700px;margin:auto;padding:14px}
+.card{background:#172440;padding:18px;border-radius:14px;margin:15px 0}
+h2{color:#4deaff;font-size:20px}
+input,textarea,select{width:100%;padding:11px;margin:8px 0;background:#0d1830;color:white;border:1px solid #425477;border-radius:8px}
+button{width:100%;padding:13px;background:#39d8ee;color:#07111d;border:0;border-radius:9px;font-weight:bold;margin:8px 0}
+button:disabled{opacity:.5}
+video{width:100%;background:#000;margin-top:10px}
+small,.note{color:#b8c6e8;line-height:1.5}
+.result{color:#65eaff;overflow-wrap:anywhere;white-space:pre-wrap}
+a{color:#65eaff;display:block;margin:12px 0}
+canvas{max-width:100%;background:#000}
+hr{border:0;border-top:1px solid #354564;margin:16px 0}
 </style>
 </head>
 <body>
 <header>
-<h1>🎮 Gaming AI</h1>
-<p>1080p Shorts Maker</p>
+<h1>🎮 GAMING AI STUDIO</h1>
+<p>Gaming Shorts Maker • 720p HD</p>
 </header>
+
 <main>
+
 <div class="card">
-<h2>Upload Gaming Video</h2>
+<h2>1. Upload Gaming Video</h2>
 <input type="file" id="file" accept="video/*">
 <video id="video" controls playsinline></video>
-<p id="status">Select your gaming video.</p>
+<p class="note">Maximum selected file size: 2 GB. Video is processed locally in your browser.</p>
+<p id="fileStatus" class="result">Choose your gaming video.</p>
 </div>
 
 <div class="card">
-<h2>Create 1080p Short</h2>
-<label>Start time (seconds)</label>
-<input id="start" type="number" min="0" value="0">
-<label>Duration (seconds, max 60)</label>
-<input id="duration" type="number" min="5" max="60" value="30">
-<button id="make">Create 1080p Short</button>
-<a id="download" style="display:none" download="gaming-short.webm">Download Short</a>
+<h2>2. Automatic Shorts Cutting</h2>
+<label>Start Time (seconds)</label>
+<input type="number" id="start" min="0" value="0">
+<label>Short Duration (5–60 seconds)</label>
+<input type="number" id="duration" min="5" max="60" value="30">
+<label>Caption to show on video (optional)</label>
+<input type="text" id="caption" placeholder="Example: INSANE HEADSHOT!">
+<button id="make">✂️ Create 720p Short</button>
+<p id="editStatus" class="result">Select a video to begin.</p>
+<a id="shortDownload" style="display:none" download="gaming-short.webm">⬇ Download Short (WebM)</a>
 </div>
-<canvas <canvas id="canvas" width="720" height="1280"></canvas>
+
+<div class="card">
+<h2>3. Gaming Highlight Time Selector</h2>
+<p class="note">AI detection is not connected yet. Add the best moments manually.</p>
+<label>Highlight Start (seconds)</label>
+<input type="number" id="highlightStart" min="0" value="0">
+<label>Highlight End (seconds)</label>
+<input type="number" id="highlightEnd" min="1" value="15">
+<button id="addHighlight">Add Highlight</button>
+<div id="highlightList" class="result">No highlights added yet.</div>
+</div>
+
+<div class="card">
+<h2>4. Captions / Subtitles</h2>
+<label>Write your caption</label>
+<textarea id="subtitleText" rows="3" placeholder="Type your gaming subtitles here"></textarea>
+<button id="useCaption">Use Caption in Short</button>
+<p class="note">Caption will appear in the center of the exported video.</p>
+</div>
+
+<div class="card">
+<h2>5. Gaming Thumbnail Maker</h2>
+<label>Thumbnail Text</label>
+<input id="thumbText" placeholder="Example: EPIC WIN!">
+<button id="makeThumb">Create Thumbnail</button>
+<canvas id="thumbCanvas" width="720" height="405"></canvas>
+<a id="thumbDownload" style="display:none" download="gaming-thumbnail.png">⬇ Download Thumbnail</a>
+</div>
+
+<div class="card">
+<h2>6. Title, Description & Hashtag Generator</h2>
+<label>Game Name</label>
+<input id="gameName" placeholder="BGMI, PUBG, GTA, Free Fire">
+<label>Video Moment</label>
+<select id="moment">
+<option>Insane Headshot</option>
+<option>Epic Clutch</option>
+<option>Squad Wipe</option>
+<option>Funny Gaming Moment</option>
+<option>Winner Winner Chicken Dinner</option>
+<option>Pro Gameplay</option>
+</select>
+<button id="generateText">Generate Title & Hashtags</button>
+<div id="textResult" class="result"></div>
+<button id="copyText">Copy Generated Text</button>
+</div>
+
+<div class="card">
+<h2>7. Audio Information</h2>
+<p class="note">The editor tries to include the original video's audio while exporting. Audio capture depends on your mobile browser. Background music mixing is not added yet.</p>
+</div>
+
+<div class="card">
+<h2>8. User Account System</h2>
+<p class="note">Target: maximum 5 registered users. Login, secure accounts and the five-user limit require a server/database. This front-end alone cannot enforce that limit.</p>
+</div>
+
 </main>
 
 <script>
-const file=document.getElementById('file');
-const video=document.getElementById('video');
-const canvas=document.getElementById('canvas');
-const ctx=canvas.getContext('2d');
-const status=document.getElementById('status');
-const make=document.getElementById('make');
-const download=document.getElementById('download');
+const $ = id => document.getElementById(id);
+const video = $("video");
+const fileInput = $("file");
+const editStatus = $("editStatus");
+const fileStatus = $("fileStatus");
+const canvas = document.createElement("canvas");
+canvas.width = 720;
+canvas.height = 1280;
+const ctx = canvas.getContext("2d");
 
-let videoURL=null;
+let videoURL = null;
+let selectedFile = null;
+let highlightTimes = [];
+let currentCaption = "";
+let thumbURL = null;
+let outputURL = null;
 
-file.onchange=()=>{
- const f=file.files[0];
- if(!f)return;
- if(f.size>500*1024*1024){
-  status.textContent='Video must be under 500 MB.';
+fileInput.addEventListener("change", () => {
+ const f = fileInput.files[0];
+ if (!f) return;
+
+ const maxSize = 2 * 1024 * 1024 * 1024;
+
+ if (f.size > maxSize) {
+  fileStatus.textContent = "Video is larger than 2 GB.";
+  fileInput.value = "";
   return;
  }
- if(videoURL)URL.revokeObjectURL(videoURL);
- videoURL=URL.createObjectURL(f);
- video.src=videoURL;
+
+ if (!f.type.startsWith("video/")) {
+  fileStatus.textContent = "Please select a video file.";
+  fileInput.value = "";
+  return;
+ }
+
+ if (videoURL) URL.revokeObjectURL(videoURL);
+ selectedFile = f;
+ videoURL = URL.createObjectURL(f);
+ video.src = videoURL;
  video.load();
- status.textContent='Video loaded. Set start time and duration.';
+
+ fileStatus.textContent =
+  "Video selected: " + f.name +
+  "\nSize: " + (f.size / 1024 / 1024).toFixed(1) + " MB";
+ editStatus.textContent = "Video ready. Set your start time and duration.";
+});
+
+$("useCaption").onclick = () => {
+ currentCaption = $("subtitleText").value.trim();
+ $("caption").value = currentCaption;
+ editStatus.textContent = currentCaption
+  ? "Caption added to your next Short."
+  : "Caption cleared.";
 };
 
-make.onclick=async()=>{
- if(!video.src || !video.videoWidth){
-  status.textContent='Please select a video first.';
+$("addHighlight").onclick = () => {
+ const s = Number($("highlightStart").value);
+ const e = Number($("highlightEnd").value);
+
+ if (!Number.isFinite(s) || !Number.isFinite(e) || s < 0 || e <= s) {
+  $("highlightList").textContent = "Enter valid start and end times.";
   return;
  }
 
- const start=Math.max(0,Number(document.getElementById('start').value)||0);
- const duration=Math.min(60,Math.max(5,Number(document.getElementById('duration').value)||30));
-
- if(start+duration>video.duration){
-  status.textContent='Selected duration exceeds video length.';
+ if (video.duration && e > video.duration) {
+  $("highlightList").textContent = "End time exceeds video length.";
   return;
  }
 
- if(!canvas.captureStream || !window.MediaRecorder){
-  status.textContent='Your browser does not support video recording.';
+ highlightTimes.push({start:s,end:e});
+ $("highlightList").textContent = highlightTimes.map((h,i) =>
+  (i+1) + ". " + h.start + "s to " + h.end + "s"
+ ).join("\n");
+};
+
+$("make").onclick = async () => {
+ if (!selectedFile || !video.src) {
+  editStatus.textContent = "Please select a video first.";
   return;
  }
 
- make.disabled=true;
- download.style.display='none';
- status.textContent='Preparing 1080p video...';
+ if (!video.videoWidth || !Number.isFinite(video.duration)) {
+  editStatus.textContent = "Wait for video loading to finish.";
+  return;
+ }
 
- let recorder=null;
- let timer=null;
- let animation=null;
- let outputStream=null;
+ const start = Math.max(0, Number($("start").value) || 0);
+ const duration = Math.min(60, Math.max(5, Number($("duration").value) || 30));
 
- try{
+ if (start + duration > video.duration) {
+  editStatus.textContent = "Start time plus duration exceeds video length.";
+  return;
+ }
+
+ if (!canvas.captureStream || !window.MediaRecorder) {
+  editStatus.textContent = "Your browser does not support video export.";
+  return;
+ }
+
+ $("make").disabled = true;
+ $("shortDownload").style.display = "none";
+ editStatus.textContent = "Preparing 720p video...";
+
+ let recorder = null;
+ let outputStream = null;
+ let animation = null;
+ let timer = null;
+ let stopped = false;
+
+ try {
   video.pause();
 
-  await new Promise((resolve,reject)=>{
-   const done=()=>{video.removeEventListener('seeked',done);resolve();};
-   video.addEventListener('seeked',done);
-   video.currentTime=start;
-   setTimeout(()=>reject(new Error('Video seek timeout')),10000);
+  await new Promise((resolve,reject) => {
+   const onSeek = () => {
+    video.removeEventListener("seeked",onSeek);
+    resolve();
+   };
+   video.addEventListener("seeked",onSeek);
+   video.currentTime = start;
+   setTimeout(() => reject(new Error("Video seek timeout")),15000);
   });
 
-  const const canvasStream=canvas.captureStream(30);
-  const tracks=[...canvasStream.getVideoTracks()];
+  const canvasStream = canvas.captureStream(30);
+  const tracks = [...canvasStream.getVideoTracks()];
 
-  let audioStream=null;
-  if(video.captureStream){
-   audioStream=video.captureStream();
-  }else if(video.mozCaptureStream){
-   audioStream=video.mozCaptureStream();
+  let audioStream = null;
+  if (video.captureStream) {
+   audioStream = video.captureStream();
+  } else if (video.mozCaptureStream) {
+   audioStream = video.mozCaptureStream();
   }
 
-  if(audioStream){
-   tracks.push(...audioStream.getAudioTracks());
+  if (audioStream) {
+   audioStream.getAudioTracks().forEach(t => tracks.push(t));
   }
 
-  outputStream=new MediaStream(tracks);
+  outputStream = new MediaStream(tracks);
 
-  if(!audioStream || audioStream.getAudioTracks().length===0){
-   status.textContent='Warning: Browser could not capture original audio. Trying video only...';
+  let mime = "video/webm;codecs=vp9,opus";
+  if (!MediaRecorder.isTypeSupported(mime)) {
+   mime = "video/webm;codecs=vp8,opus";
+  }
+  if (!MediaRecorder.isTypeSupported(mime)) {
+   mime = "video/webm";
   }
 
-  let mime='video/webm;codecs=vp9,opus';
-  if(!MediaRecorder.isTypeSupported(mime)){
-   mime='video/webm;codecs=vp8,opus';
-  }
-  if(!MediaRecorder.isTypeSupported(mime)){
-   mime='video/webm';
-  }
+  const chunks = [];
+  recorder = new MediaRecorder(outputStream,{
+   mimeType:mime,
+   videoBitsPerSecond:5000000
+  });
 
-  const chunks=[];
-  recorder=new MediaRecorder(outputStream,{mimeType:mime,videoBitsPerSecond:8000000});
-
-  recorder.ondataavailable=e=>{
-   if(e.data && e.data.size)chunks.push(e.data);
+  recorder.ondataavailable = e => {
+   if (e.data && e.data.size) chunks.push(e.data);
   };
 
-  recorder.onerror=()=>{
-   status.textContent='Recording failed. Try a shorter video.';
-   make.disabled=false;
+  recorder.onerror = () => {
+   editStatus.textContent = "Recording error. Try a shorter video.";
+   $("make").disabled = false;
   };
 
-  recorder.onstop=()=>{
-   const blob=new Blob(chunks,{type:recorder.mimeType});
-   const url=URL.createObjectURL(blob);
-   download.href=url;
-   download.style.display='block';
-   download.textContent='⬇ Download 1080p Short (WebM)';
-   status.textContent='Short ready! Check audio and download.';
-   make.disabled=false;
-   if(outputStream)outputStream.getTracks().forEach(t=>t.stop());
+  recorder.onstop = () => {
+   const blob = new Blob(chunks,{type:recorder.mimeType});
+   if (outputURL) URL.revokeObjectURL(outputURL);
+   outputURL = URL.createObjectURL(blob);
+   const link = $("shortDownload");
+   link.href = outputURL;
+   link.style.display = "block";
+   link.textContent = "⬇ Download Short (WebM)";
+   editStatus.textContent =
+    "Short created. Audio tracks captured: " +
+    (audioStream ? audioStream.getAudioTracks().length : 0) +
+    ". Check the downloaded video.";
+   $("make").disabled = false;
+   if (outputStream) outputStream.getTracks().forEach(t => t.stop());
   };
 
-  let stopped=false;
-  const draw=()=>{
-   if(stopped)return;
-   const w=video.videoWidth;
-   const h=video.videoHeight;
-   const scale=Math.max(720/w,1280/h);
-   const sw=720/scale;
-   const sh=1280/scale;
-   const sx=(w-sw)/2;
-   const sy=(h-sh)/2;
-   ctx.drawImage(video,sx,sy,sw,sh,0,0,1080,1920);
-   animation=requestAnimationFrame(draw);
-  };
+  const draw = () => {
+   if (stopped) return;
 
-  video.onended=()=>{
-   if(recorder && recorder.state==='recording')recorder.stop();
+   const w = video.videoWidth;
+   const h = video.videoHeight;
+   const scale = Math.max(720/w,1280/h);
+   const sw = 720/scale;
+   const sh = 1280/scale;
+   const sx = (w-sw)/2;
+   const sy = (h-sh)/2;
+
+   ctx.drawImage(video,sx,sy,sw,sh,0,0,720,1280);
+
+   const caption = $("caption").value.trim();
+   if (caption) {
+    ctx.font = "bold 42px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = "black";
+    ctx.fillStyle = "white";
+    const words = caption.split(" ");
+    let lines = [];
+    let line = "";
+    words.forEach(word => {
+     const test = line ? line + " " + word : word;
+     if (ctx.measureText(test).width > 650 && line) {
+      lines.push(line);
+      line = word;
+     } else line = test;
+    });
+    if (line) lines.push(line);
+    lines.slice(0,3).forEach((t,i) => {
+     const y = 1030 + i*55;
+     ctx.strokeText(t,360,y);
+     ctx.fillText(t,360,y);
+    });
+   }
+
+   animation = requestAnimationFrame(draw);
   };
 
   recorder.start(500);
-  draw();
   await video.play();
+  draw();
 
-  timer=setTimeout(()=>{
-   stopped=true;
-   if(animation)cancelAnimationFrame(animation);
+  timer = setTimeout(() => {
+   stopped = true;
+   if (animation) cancelAnimationFrame(animation);
    video.pause();
-   if(recorder && recorder.state==='recording')recorder.stop();
+   if (recorder && recorder.state === "recording") recorder.stop();
   },duration*1000);
 
-  status.textContent='Recording your 1080p Short...';
+  video.onended = () => {
+   clearTimeout(timer);
+   stopped = true;
+   if (animation) cancelAnimationFrame(animation);
+   if (recorder && recorder.state === "recording") recorder.stop();
+  };
 
- }catch(err){
-  if(timer)clearTimeout(timer);
-  if(animation)cancelAnimationFrame(animation);
-  if(outputStream)outputStream.getTracks().forEach(t=>t.stop());
-  status.textContent='Error: '+err.message+'. Try a shorter video or another browser.';
-  make.disabled=false;
+  editStatus.textContent = "Recording 720p Short...";
+ } catch (err) {
+  stopped = true;
+  if (timer) clearTimeout(timer);
+  if (animation) cancelAnimationFrame(animation);
+  if (recorder && recorder.state === "recording") recorder.stop();
+  else {
+   if (outputStream) outputStream.getTracks().forEach(t => t.stop());
+   $("make").disabled = false;
+  }
+  editStatus.textContent = "Error: " + err.message +
+   ". Try a shorter video or another browser.";
+ }
+};
+
+$("makeThumb").onclick = () => {
+ if (!video.src || !video.videoWidth) {
+  $("thumbDownload").textContent = "Upload a video first.";
+  $("thumbDownload").style.display = "block";
+  return;
+ }
+
+ const c = $("thumbCanvas");
+ const g = c.getContext("2d");
+ const w = video.videoWidth, h = video.videoHeight;
+ const scale = Math.max(720/w,405/h);
+ const sw = 720/scale, sh = 405/scale;
+ g.drawImage(video,(w-sw)/2,(h-sh)/2,sw,sh,0,0,720,405);
+ g.fillStyle = "rgba(0,0,0,.55)";
+ g.fillRect(0,270,720,135);
+ g.font = "bold 48px Arial";
+ g.textAlign = "center";
+ g.lineWidth = 4;
+ g.strokeStyle = "black";
+ g.fillStyle = "white";
+ const text = $("thumbText").value || "EPIC GAMING";
+ g.strokeText(text.slice(0,28),360,345);
+ g.fillText(text.slice(0,28),360,345);
+
+ c.toBlob(blob => {
+  if (!blob) return;
+  if (thumbURL) URL.revokeObjectURL(thumbURL);
+  thumbURL = URL.createObjectURL(blob);
+  $("thumbDownload").href = thumbURL;
+  $("thumbDownload").style.display = "block";
+  $("thumbDownload").textContent = "⬇ Download Thumbnail";
+ });
+};
+
+$("generateText").onclick = () => {
+ const game = $("gameName").value.trim() || "Gaming";
+ const moment = $("moment").value;
+ const title = game + " " + moment + " 🔥 #shorts";
+ const description = "Watch this " + moment.toLowerCase() +
+  " in " + game + "! Follow for more gaming videos.";
+ const tags = "#" + game.replace(/[^a-z0-9]/gi,"") +
+  " #Gaming #GamingShorts #Shorts #Gameplay";
+
+ $("textResult").textContent =
+  "TITLE:\n" + title +
+  "\n\nDESCRIPTION:\n" + description +
+  "\n\nHASHTAGS:\n" + tags;
+};
+
+$("copyText").onclick = async () => {
+ const text = $("textResult").textContent;
+ if (!text) return;
+ try {
+  await navigator.clipboard.writeText(text);
+  $("copyText").textContent = "Copied!";
+ } catch(e) {
+  $("copyText").textContent = "Select and copy the text above.";
  }
 };
 </script>
