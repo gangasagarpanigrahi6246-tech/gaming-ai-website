@@ -15,6 +15,7 @@ from shorts_generator import generate_shorts
 from caption_engine import generate_captions, CAPTION_DIR
 from metadata_generator import generate_metadata
 from thumbnail_generator import generate_thumbnail, THUMBNAIL_DIR
+from audio_engine import mix_background_music, UPLOAD_DIR
 
 app = FastAPI(
     title="Gaming AI Studio API",
@@ -350,4 +351,86 @@ def create_thumbnail(data: ThumbnailRequest):
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
         
-        
+     
+@app.post("/upload/music")
+async def upload_music(audio: UploadFile = File(...)):
+    allowed = {".mp3", ".wav", ".m4a", ".aac"}
+    extension = Path(audio.filename or "").suffix.lower()
+
+    if extension not in allowed:
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported audio format"
+        )
+
+    file_id = str(uuid.uuid4())
+    destination = UPLOAD_DIR / f"{file_id}{extension}"
+
+    total_size = 0
+    max_audio_size = 100 * 1024 * 1024
+
+    try:
+        with destination.open("wb") as buffer:
+            while True:
+                chunk = await audio.read(1024 * 1024)
+                if not chunk:
+                    break
+
+                total_size += len(chunk)
+
+                if total_size > max_audio_size:
+                    raise HTTPException(
+                        status_code=413,
+                        detail="Audio exceeds 100MB limit"
+                    )
+
+                buffer.write(chunk)
+
+    except Exception:
+        if destination.exists():
+            destination.unlink()
+        raise
+
+    finally:
+        await audio.close()
+
+    return {
+        "status": "uploaded",
+        "audio_id": file_id,
+        "filename": audio.filename
+    }
+
+
+class AudioMixRequest(BaseModel):
+    video_id: str
+    audio_id: str
+    music_volume: float = Field(default=0.25, ge=0, le=1)
+    original_volume: float = Field(default=1.0, ge=0, le=1)
+
+
+@app.post("/audio/mix")
+def create_audio_mix(data: AudioMixRequest):
+    try:
+        output_path = mix_background_music(
+            video_id=data.video_id,
+            audio_id=data.audio_id,
+            music_volume=data.music_volume,
+            original_volume=data.original_volume
+        )
+
+        return {
+            "status": "completed",
+            "filename": output_path.name,
+            "download_url": f"/files/{output_path.name}"
+        }
+
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error))
+
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+    except RuntimeError as error:
+        raise HTTPException(status_code=500, detail=str(error))
+
+
