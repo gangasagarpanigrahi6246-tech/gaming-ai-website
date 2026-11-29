@@ -14,7 +14,7 @@ from ai_engine import detect_highlights
 from shorts_generator import generate_shorts
 from caption_engine import generate_captions, CAPTION_DIR
 from metadata_generator import generate_metadata
-
+from thumbnail_generator import generate_thumbnail, THUMBNAIL_DIR
 
 app = FastAPI(
     title="Gaming AI Studio API",
@@ -325,5 +325,29 @@ def create_metadata(data: MetadataRequest):
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
         
+    
+class ThumbnailRequest(BaseModel):
+    title: str
+    game: str
+
+
+@app.post("/ai/thumbnail")
+def create_thumbnail(data: ThumbnailRequest):
+    try:
+        filename = generate_thumbnail(
+            title=data.title,
+            game=data.game
+        )
+
+        thumbnail_path = THUMBNAIL_DIR / filename
+
+        return FileResponse(
+            path=thumbnail_path,
+            media_type="image/jpeg",
+            filename=filename
+        )
+
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
         
         
